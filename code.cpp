@@ -52,6 +52,7 @@ struct Pribadi{
 	void setup(){
 		umur.edit();
 		tabungan.edit();
+		cout << "Masukkan pengeluaran tahunan Anda saat ini (Rp): ";
 		cin >> pengeluaran_tahunan;
 		asumsi.edit();
 	}
@@ -71,15 +72,25 @@ struct Anak{
     }
 	
 	void edit(){
-		cin >> nama;
+		cout << "Masukkan nama anak: ";
+		cin.ignore();
+		getline(cin, nama);
+		cout << "Masukkan usia Anda saat anak ini lahir (tahun): ";
 		cin >> umur_ortu_lahir;
+		cout << "Masukkan usia anak saat masuk kuliah (tahun): ";
 		cin >> umur_kuliah;
+		cout << "Masukkan biaya pendidikan saat ini (Rp): ";
 		cin >> biaya_pendidikan;
+	}
+	
+	void print(){
+		cout << "Nama :" << nama << '\n';
+		cout << "Total biaya pendidikan: " << total_biaya << '\n';
 	}
 };
 
 struct Summary{
-	double tabungan = 0, kebutuhan = 0, total_biaya_anak = 0;
+	double tabungan = 0, kebutuhan = 0, total_biaya_anak = 0, total_kebutuhan = 0;
 };
 
 // Deklarasi variabel
@@ -100,7 +111,6 @@ double binarySearchInvestasi();
 double binarySearchTabungan();
 double binarySearchPengeluaran();
 int binarySearchUmur();
-//int nilaiMasaDepan(int, int);
 
 int main(){
 	setup();
@@ -182,13 +192,19 @@ void rencanaAnak(){
 						cout << "Tidak ada anak untuk diedit" << '\n';
 						break;
 					}
-											
+					
+					for(size_t i = 0; i < daftar_anak.size(); i++){
+						cout << i + 1 << ". ";
+						daftar_anak[i].print();
+					}
+					
 					int idx;
+					cout << "Masukkan nomor anak yang diedit: ";
 					cin >> idx;
 					idx -= 1;
 					
-					if(idx < 0 || idx >= daftar_anak.size()){
-						printf("Pilih di antara %d sampai %d", 1, daftar_anak.size());
+					if(idx < 0 || idx >= (int)daftar_anak.size()){
+						cout << "Pilih di antara 1 sampai " << daftar_anak.size() << '\n';
 					}else{
 						daftar_anak.erase(daftar_anak.begin() + idx);
 						tambahAnak();
@@ -203,16 +219,22 @@ void rencanaAnak(){
 				}
 				case 3:{
 					if(daftar_anak.empty()){
-						cout << "Tidak ada anak untuk diedit" << '\n';
+						cout << "Tidak ada anak untuk dihapus" << '\n';   // sebelumnya tertulis "diedit"
 						break;
 					}
-											
+					
+					for(size_t i = 0; i < daftar_anak.size(); i++){
+						cout << i + 1 << ". ";
+						daftar_anak[i].print();
+					}
+					
 					int idx;
+					cout << "Masukkan nomor anak yang dihapus: ";
 					cin >> idx;
 					idx -= 1;
 					
-					if(idx < 0 || idx >= daftar_anak.size()){
-						printf("Pilih di antara %d sampai %d", 1, daftar_anak.size());
+					if(idx < 0 || idx >= (int)daftar_anak.size()){
+						cout << "Pilih di antara 1 sampai " << daftar_anak.size() << '\n';
 					}else{
 						daftar_anak.erase(daftar_anak.begin() + idx);
 						PilihanValid = true;
@@ -294,9 +316,12 @@ void rencanaPribadi(){
 	
 void summaryAnak(){
 	summary.total_biaya_anak = 0;
-	
+	int idx = 1;
 	for(auto anak: daftar_anak){
+		cout << "Anak ke-" << idx << '\n';
+		anak.print();
 		summary.total_biaya_anak += anak.total_biaya;
+		idx += 1;
 	}
 }
 
@@ -317,26 +342,66 @@ void summaryPribadi(){
 		summary.kebutuhan += kebutuhan_pensiun;
 		kebutuhan_pensiun *= idk;
 	}
+	
+	cout << "Tabungan tekumpul memasuki masa pensiun: " << summary.tabungan << '\n';
+	cout << "Total biaya yang diperlukan saat pensiun: " << summary.kebutuhan << '\n';
 }
 
 void summaryTotal(){
 	summaryPribadi();
 	summaryAnak();
+	
+	summary.total_kebutuhan = summary.total_biaya_anak + summary.kebutuhan;
+	
 	rekomendasi();
 }
 
 void rekomendasi(){
-	double selisih = summary.tabungan - summary.kebutuhan;
+	double selisih = summary.tabungan - summary.total_kebutuhan;
 	if(selisih >= 0){
 		cout << "Kelebihan: " << selisih << '\n';
 		cout << "Tabungan sudah cukup" << '\n';
 	}else{
 		cout << "Kekurangan: " << -selisih << '\n';
 		cout << "Rekomendasi: " << '\n';
-		cout << "\t- Mencari tabungan dengan return investasi " << binarySearchInvestasi() << "%" << '\n';
-		cout << "\t- Menabung sebesar " << binarySearchTabungan() << "% dari gaji" << '\n';
-		cout << "\t- Mengurangi pengeluaran pribadi tahunan sebesar Rp." << binarySearchPengeluaran() << '\n';
-		cout << "\t- Menunda pensiun sampai umur " << binarySearchUmur() << '\n';
+	
+		bool adaSolusi = false;
+	
+		double inv = binarySearchInvestasi();
+		if(inv >= 0){
+			cout << "\t- Mencari investasi dengan return " << inv << "% per tahun" << '\n';
+			adaSolusi = true;
+		}else{
+			cout << "\t- Return investasi saja tidak cukup (bahkan 100%)" << '\n';
+		}
+	
+		double tab = binarySearchTabungan();
+		if(tab >= 0){
+			cout << "\t- Menabung sebesar " << tab << "% dari gaji" << '\n';
+			adaSolusi = true;
+		}else{
+			cout << "\t- Menabung saja tidak cukup (bahkan 100% dari gaji)" << '\n';
+		}
+	
+		double peng = binarySearchPengeluaran();
+		if(peng >= 0){
+			cout << "\t- Mengurangi pengeluaran tahunan sebesar Rp." << peng << '\n';
+			adaSolusi = true;
+		}else{
+			cout << "\t- Mengurangi pengeluaran saja tidak cukup" << '\n';
+		}
+	
+		int umur = binarySearchUmur();
+		if(umur >= 0){
+			cout << "\t- Menunda pensiun sampai umur " << umur << '\n';
+			adaSolusi = true;
+		}else{
+			cout << "\t- Menunda pensiun saja tidak cukup" << '\n';
+		}
+	
+		if(!adaSolusi){
+			cout << "Tidak ada satu langkah pun yang cukup sendirian. Coba kombinasikan beberapa langkah di atas." << '\n';
+		}
 	}
 }
 
@@ -351,7 +416,7 @@ double binarySearchInvestasi(){
 			total += pribadi.tabungan.tabungan_tahunan;
 		}
 		
-		if(total >= summary.kebutuhan){
+		if(total >= summary.total_kebutuhan){
 			r = mid;
 			ans = mid;
 		}else{
@@ -359,6 +424,9 @@ double binarySearchInvestasi(){
 		}
 	}
 	
+	if(ans > 100 || ans < 0){
+		ans = -1;
+	}
 	return ans;
 }
 
@@ -374,7 +442,7 @@ double binarySearchTabungan(){
 			total += tabungan_tahunan;
 		}
 		
-		if(total >= summary.kebutuhan){
+		if(total >= summary.total_kebutuhan){
 			r = mid;
 			ans = mid;
 		}else{
@@ -382,7 +450,7 @@ double binarySearchTabungan(){
 		}
 	}
 	
-	if(ans > 100){
+	if(ans > 100 || ans < 0){
 		ans = -1;
 	}
 	
@@ -405,7 +473,7 @@ double binarySearchPengeluaran(){
 			kebutuhan_pensiun *= idk;
 		}
 		
-		if(kebutuhan_total <= summary.tabungan){
+		if(kebutuhan_total + summary.total_biaya_anak <= summary.tabungan){
 			ans = mid;
 			l = mid;
 		}else{
@@ -413,11 +481,15 @@ double binarySearchPengeluaran(){
 		}
 	}
 	
+	if(ans <= 0){
+		return -1;
+	}
+	
 	return (pribadi.pengeluaran_tahunan - ans);
 }
 
 int binarySearchUmur(){
-	int l = 0, r = pribadi.umur.umur_mati, ans = -1;
+	int l = pribadi.umur.umur_sekarang, r = pribadi.umur.umur_mati, ans = -1;
 	double idk = (1 + pribadi.asumsi.inflasi * 0.01), idk2 = (1 + pribadi.asumsi.return_investasi * 0.01);
 	
 	while(l <= r){
@@ -438,12 +510,16 @@ int binarySearchUmur(){
 			kebutuhan_pensiun *= idk;
 		}
 		
-		if(total >= total_kebutuhan){
+		if(total >= total_kebutuhan + summary.total_biaya_anak){
 			ans = mid;
 			r = mid - 1;
 		}else{
 			l = mid + 1;
 		}
+	}
+	
+	if(ans >= pribadi.umur.umur_mati){
+		return -1;
 	}
 	
 	return ans;
