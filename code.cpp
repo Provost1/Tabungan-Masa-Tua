@@ -82,12 +82,12 @@ struct Summary{
 	double tabungan = 0, kebutuhan = 0, total_biaya_anak = 0;
 };
 
-// Deklarasi
+// Deklarasi variabel
 Pribadi pribadi;
 vector<Anak> daftar_anak;
 Summary summary;
 
-
+// Deklarasi fungsi
 void setup();
 void rencanaPribadi();
 void rencanaAnak();
@@ -96,6 +96,10 @@ void summaryPribadi();
 void summaryAnak();
 void summaryTotal();
 void rekomendasi();
+double binarySearchInvestasi();
+double binarySearchTabungan();
+double binarySearchPengeluaran();
+int binarySearchUmur();
 //int nilaiMasaDepan(int, int);
 
 int main(){
@@ -269,7 +273,7 @@ void rencanaPribadi(){
 						PilihanValid = true;
 						break;
 					case 3:
-	//					rencanaAnak();
+						cin >> pribadi.pengeluaran_tahunan;
 						PilihanValid = true;
 						break;
 					case 4:
@@ -311,6 +315,7 @@ void summaryPribadi(){
 	
 	for(int i = 0, sebelum_mati = pribadi.umur.umur_mati - pribadi.umur.umur_pensiun; i < sebelum_mati; i++){
 		summary.kebutuhan += kebutuhan_pensiun;
+		kebutuhan_pensiun *= idk;
 	}
 }
 
@@ -321,5 +326,125 @@ void summaryTotal(){
 }
 
 void rekomendasi(){
+	double selisih = summary.tabungan - summary.kebutuhan;
+	if(selisih >= 0){
+		cout << "Kelebihan: " << selisih << '\n';
+		cout << "Tabungan sudah cukup" << '\n';
+	}else{
+		cout << "Kekurangan: " << -selisih << '\n';
+		cout << "Rekomendasi: " << '\n';
+		cout << "\t- Mencari tabungan dengan return investasi " << binarySearchInvestasi() << "%" << '\n';
+		cout << "\t- Menabung sebesar " << binarySearchTabungan() << "% dari gaji" << '\n';
+		cout << "\t- Mengurangi pengeluaran pribadi tahunan sebesar Rp." << binarySearchPengeluaran() << '\n';
+		cout << "\t- Menunda pensiun sampai umur " << binarySearchUmur() << '\n';
+	}
+}
+
+double binarySearchInvestasi(){
+	double l = 0, r = 100, ans = -1, e = 0.001;
+	while(r - l >= e){
+		double mid = (l + r) / 2;
+		double idk = (1 + mid * 0.01);
+		double total = pribadi.tabungan.tabungan_sekarang;
+		for(int i = 0, sebelum_pensiun = pribadi.umur.umur_pensiun - pribadi.umur.umur_sekarang; i < sebelum_pensiun; i++){
+			total *= idk;
+			total += pribadi.tabungan.tabungan_tahunan;
+		}
+		
+		if(total >= summary.kebutuhan){
+			r = mid;
+			ans = mid;
+		}else{
+			l = mid;
+		}
+	}
 	
+	return ans;
+}
+
+double binarySearchTabungan(){
+	double l = 0, r = 100, ans = -1, e = 0.001;
+	double idk = (1 + pribadi.asumsi.return_investasi * 0.01);
+	int sebelum_pensiun = pribadi.umur.umur_pensiun - pribadi.umur.umur_sekarang;
+	while(r - l >= e){
+		double mid = (l + r) / 2;
+		double total = pribadi.tabungan.tabungan_sekarang, tabungan_tahunan = pribadi.tabungan.penghasilan_tahunan * mid * 0.01;
+		for(int i = 0; i < sebelum_pensiun; i++){
+			total *= idk;
+			total += tabungan_tahunan;
+		}
+		
+		if(total >= summary.kebutuhan){
+			r = mid;
+			ans = mid;
+		}else{
+			l = mid;
+		}
+	}
+	
+	if(ans > 100){
+		ans = -1;
+	}
+	
+	return ans;
+}
+
+double binarySearchPengeluaran(){
+	double l = 0, r = pribadi.pengeluaran_tahunan, e = 0.001, ans = -1;
+	double idk = (1 + pribadi.asumsi.inflasi * 0.01);
+	int sebelum_mati = pribadi.umur.umur_mati - pribadi.umur.umur_pensiun , sebelum_pensiun = pribadi.umur.umur_pensiun - pribadi.umur.umur_sekarang;
+	while(r - l >= e){
+		double mid = (l + r) / 2;
+		double kebutuhan_pensiun = mid, kebutuhan_total = 0;
+		for(int i = 0; i < sebelum_pensiun; i++){
+			kebutuhan_pensiun *= idk;
+		}
+		
+		for(int i = 0; i < sebelum_mati; i++){
+			kebutuhan_total += kebutuhan_pensiun;
+			kebutuhan_pensiun *= idk;
+		}
+		
+		if(kebutuhan_total <= summary.tabungan){
+			ans = mid;
+			l = mid;
+		}else{
+			r = mid;
+		}
+	}
+	
+	return (pribadi.pengeluaran_tahunan - ans);
+}
+
+int binarySearchUmur(){
+	int l = 0, r = pribadi.umur.umur_mati, ans = -1;
+	double idk = (1 + pribadi.asumsi.inflasi * 0.01), idk2 = (1 + pribadi.asumsi.return_investasi * 0.01);
+	
+	while(l <= r){
+		int mid = (l + r) / 2;
+		
+		int sebelum_mati = pribadi.umur.umur_mati - mid, sebelum_pensiun = mid - pribadi.umur.umur_sekarang;
+		
+		double total = pribadi.tabungan.tabungan_sekarang;
+		double kebutuhan_pensiun = pribadi.pengeluaran_tahunan, total_kebutuhan = 0;
+		for(int i = 0; i < sebelum_pensiun; i++){
+			total *= idk2;
+			kebutuhan_pensiun *= idk;
+			total += pribadi.tabungan.tabungan_tahunan;
+		}
+		
+		for(int i = 0; i < sebelum_mati; i++){
+			total_kebutuhan += kebutuhan_pensiun;
+			kebutuhan_pensiun *= idk;
+		}
+		
+		if(total >= total_kebutuhan){
+			ans = mid;
+			r = mid - 1;
+		}else{
+			l = mid + 1;
+		}
+	}
+	
+	return ans;
 }
