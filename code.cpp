@@ -119,7 +119,7 @@ struct Pribadi{
 		bagian("Bagian Tabungan dan Pengluaran");
 		tabungan.edit();
 		bagian("Bagian Pengeluaran");
-		pengeluaran_tahunan = inputAngka<double>("Masukkan pengeluaran tahunan Anda saat ini (Rp): ", 0.0, MAKS_RP);
+		pengeluaran_tahunan = inputAngka<double>("Masukkan pengeluaran tahunan saat masa pensiun (Rp): ", 0.0, MAKS_RP);
 		bagian("Bagian Asumsi");
 		asumsi.edit();
 	}
@@ -176,6 +176,7 @@ void rekomendasi();
 double binarySearchInvestasi();
 double binarySearchTabungan();
 double binarySearchPengeluaran();
+double hitungSaldoAkhir(double, double, double, int);
 int binarySearchUmur();
 
 int main(){
@@ -476,6 +477,7 @@ void rekomendasi(){
 	}else{
 		cout << "Dana habis pada usia " << summary.umur_habis << '\n';
 		cout << "Pengeluaran yang tidak tertutup hingga usia " << pribadi.umur.umur_mati << ": ";
+		outputUang(-selisih);
 		cout << '\n';
 		cout << "Rekomendasi: " << '\n';
 	
@@ -499,7 +501,7 @@ void rekomendasi(){
 	
 		double peng = binarySearchPengeluaran();
 		if(peng >= 0){
-			cout << "\t- Mengurangi pengeluaran tahunan sebesar Rp.";
+			cout << "\t- Mengurangi pengeluaran tahunan menjadi ";
 			outputUang(peng);
 			cout << '\n';
 			adaSolusi = true;
@@ -525,14 +527,10 @@ double binarySearchInvestasi(){
 	double l = 0, r = 100, ans = -1, e = 0.001;
 	while(r - l >= e){
 		double mid = (l + r) / 2;
-		double idk = (1 + mid * 0.01);
-		double total = pribadi.tabungan.tabungan_sekarang;
-		for(int i = 0, sebelum_pensiun = pribadi.umur.umur_pensiun - pribadi.umur.umur_sekarang; i < sebelum_pensiun; i++){
-			total *= idk;
-			total += pribadi.tabungan.tabungan_tahunan;
-		}
 		
-		if(total >= summary.total_kebutuhan){
+		double total = hitungSaldoAkhir(mid, pribadi.tabungan.rate_tabungan, pribadi.pengeluaran_tahunan, pribadi.umur.umur_pensiun);;
+		
+		if(total >= 0){
 			r = mid;
 			ans = mid;
 		}else{
@@ -548,17 +546,13 @@ double binarySearchInvestasi(){
 
 double binarySearchTabungan(){
 	double l = 0, r = 100, ans = -1, e = 0.001;
-	double idk = (1 + pribadi.asumsi.return_investasi * 0.01);
-	int sebelum_pensiun = pribadi.umur.umur_pensiun - pribadi.umur.umur_sekarang;
+	
 	while(r - l >= e){
 		double mid = (l + r) / 2;
-		double total = pribadi.tabungan.tabungan_sekarang, tabungan_tahunan = pribadi.tabungan.penghasilan_tahunan * mid * 0.01;
-		for(int i = 0; i < sebelum_pensiun; i++){
-			total *= idk;
-			total += tabungan_tahunan;
-		}
 		
-		if(total >= summary.total_kebutuhan){
+		double total = hitungSaldoAkhir(pribadi.asumsi.return_investasi, mid, pribadi.pengeluaran_tahunan, pribadi.umur.umur_pensiun);
+		
+		if(total >= 0){
 			r = mid;
 			ans = mid;
 		}else{
@@ -575,21 +569,12 @@ double binarySearchTabungan(){
 
 double binarySearchPengeluaran(){
 	double l = 0, r = pribadi.pengeluaran_tahunan, e = 0.001, ans = -1;
-	double idk = (1 + pribadi.asumsi.inflasi * 0.01);
-	int sebelum_mati = pribadi.umur.umur_mati - pribadi.umur.umur_pensiun , sebelum_pensiun = pribadi.umur.umur_pensiun - pribadi.umur.umur_sekarang;
 	while(r - l >= e){
 		double mid = (l + r) / 2;
-		double kebutuhan_pensiun = mid, kebutuhan_total = 0;
-		for(int i = 0; i < sebelum_pensiun; i++){
-			kebutuhan_pensiun *= idk;
-		}
 		
-		for(int i = 0; i < sebelum_mati; i++){
-			kebutuhan_total += kebutuhan_pensiun;
-			kebutuhan_pensiun *= idk;
-		}
+		double total = hitungSaldoAkhir(pribadi.asumsi.return_investasi, pribadi.tabungan.rate_tabungan, mid, pribadi.umur.umur_pensiun);
 		
-		if(kebutuhan_total + summary.total_biaya_anak <= summary.tabungan){
+		if(total >= 0){
 			ans = mid;
 			l = mid;
 		}else{
@@ -601,32 +586,18 @@ double binarySearchPengeluaran(){
 		return -1;
 	}
 	
-	return (pribadi.pengeluaran_tahunan - ans);
+	return ans;
 }
 
 int binarySearchUmur(){
 	int l = pribadi.umur.umur_sekarang, r = pribadi.umur.umur_mati, ans = -1;
-	double idk = (1 + pribadi.asumsi.inflasi * 0.01), idk2 = (1 + pribadi.asumsi.return_investasi * 0.01);
 	
 	while(l <= r){
 		int mid = (l + r) / 2;
 		
-		int sebelum_mati = pribadi.umur.umur_mati - mid, sebelum_pensiun = mid - pribadi.umur.umur_sekarang;
+		double total = hitungSaldoAkhir(pribadi.asumsi.return_investasi, pribadi.tabungan.rate_tabungan, pribadi.pengeluaran_tahunan, mid);
 		
-		double total = pribadi.tabungan.tabungan_sekarang;
-		double kebutuhan_pensiun = pribadi.pengeluaran_tahunan, total_kebutuhan = 0;
-		for(int i = 0; i < sebelum_pensiun; i++){
-			total *= idk2;
-			kebutuhan_pensiun *= idk;
-			total += pribadi.tabungan.tabungan_tahunan;
-		}
-		
-		for(int i = 0; i < sebelum_mati; i++){
-			total_kebutuhan += kebutuhan_pensiun;
-			kebutuhan_pensiun *= idk;
-		}
-		
-		if(total >= total_kebutuhan + summary.total_biaya_anak){
+		if(total >= 0){
 			ans = mid;
 			r = mid - 1;
 		}else{
@@ -639,4 +610,27 @@ int binarySearchUmur(){
 	}
 	
 	return ans;
+}
+
+double hitungSaldoAkhir(double return_investasi, double rate_tabung, double pengeluaran, int umur_pensiun){
+	double idk  = 1 + pribadi.asumsi.inflasi * 0.01;
+	double idk2 = 1 + return_investasi * 0.01;
+	double tabungan_tahunan = rate_tabung * 0.01 * pribadi.tabungan.penghasilan_tahunan;
+	int sebelum_pensiun = umur_pensiun - pribadi.umur.umur_sekarang;
+	int sebelum_mati    = pribadi.umur.umur_mati - umur_pensiun;
+
+	double saldo = pribadi.tabungan.tabungan_sekarang;
+	double kebutuhan = pengeluaran;
+
+	for(int i = 0; i < sebelum_pensiun; i++){
+		saldo = saldo * idk2 + tabungan_tahunan;
+		kebutuhan *= idk;
+	}
+	for(int i = 0; i < sebelum_mati; i++){
+		if(saldo > 0) saldo *= idk2;
+		saldo -= kebutuhan;
+		kebutuhan *= idk;
+	}
+	
+	return saldo - summary.total_biaya_anak;
 }
