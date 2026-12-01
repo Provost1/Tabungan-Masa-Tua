@@ -1,17 +1,87 @@
 #include <iostream>
 #include <vector>
+#include <limits>
+#include <iomanip>
+#include <cmath>
 using namespace std;
+
+const double MAKS_RP = 1e15;
+
+template<typename T>
+T inputAngka(string pertanyaan, T bawah, T atas){
+	bool input_valid = false; 
+	int input = 0;
+	while(!input_valid){
+		cout << pertanyaan;
+		cin >> input;
+		if(cin.fail()){
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << "Input tidak valid" << '\n';
+			continue;
+		}
+		
+		if(input < bawah || input > atas){
+			cout << "Input tidak valid" << '\n';
+			continue;
+		}
+		
+		input_valid = true;
+	}
+	
+	cin.ignore(numeric_limits<streamsize>::max(), '\n');
+	
+	return input;
+}
+
+void outputUang(double uang){
+	long long nilai = ceil(uang);
+	
+	cout << "Rp.";
+	
+	int cnt = 0;
+	vector<char> output;
+	while(nilai > 0){
+		if(cnt > 0 && cnt % 3 == 0){
+			output.push_back('.');
+		}
+		output.push_back('0' + nilai % 10);
+		nilai /= 10;
+		cnt += 1;
+	}
+
+	for(int i = output.size() - 1; i >= 0; i--){
+		cout << output[i];
+	}
+}
+
+const int LEBAR = 50;
+
+void garis(char c = '-'){
+	cout << string(LEBAR, c) << '\n';
+}
+
+void judulAplikasi(const string& teks){
+	int kiri = max(0, (LEBAR - (int)teks.size()) / 2);
+	garis('=');
+	cout << string(kiri, ' ') << teks << '\n';
+	garis('=');
+}
+
+void bagian(const string& teks){
+	string isi = " " + teks + " ";
+	int sisa = max(0, LEBAR - (int)isi.size());
+	int kiri = sisa / 2, kanan = sisa - kiri;
+	cout << '\n' << string(kiri, '-') << isi << string(kanan, '-') << '\n';
+}
 
 struct Umur{
 	int umur_sekarang, umur_pensiun, umur_mati;
 	
 	void edit(){
-		cout << "Masukkan usia Anda saat ini (tahun): ";
-		cin >> umur_sekarang;
-		cout << "Masukkan target usia pensiun Anda (tahun): ";
-		cin >> umur_pensiun;
-		cout << "Masukkan perkiraan usia harapan hidup Anda (tahun): ";
-		cin >> umur_mati;
+		umur_sekarang = inputAngka<int>("Masukkan usia Anda saat ini (tahun): ", 0, 1000);
+		umur_pensiun = inputAngka<int>("Masukkan target usia pensiun Anda (tahun): ", 0, 1000);
+		umur_mati = inputAngka<int>("Masukkan perkiraan usia harapan hidup Anda (tahun): ", 0, 1000);
 	}
 };
 
@@ -19,12 +89,9 @@ struct Tabungan{
 	double tabungan_sekarang, penghasilan_tahunan, rate_tabungan, tabungan_tahunan;
 	
 	void edit(){
-		cout << "Masukkan jumlah tabungan Anda saat ini (Rp): ";
-		cin >> tabungan_sekarang;
-		cout << "Masukkan penghasilan tahunan Anda (Rp): ";
-		cin >> penghasilan_tahunan;
-		cout << "Masukkan persentase penghasilan yang Anda tabung (%): ";
-		cin >> rate_tabungan;
+		tabungan_sekarang   = inputAngka<double>("Masukkan jumlah tabungan Anda saat ini (Rp): ", 0.0, MAKS_RP);
+		penghasilan_tahunan = inputAngka<double>("Masukkan penghasilan tahunan Anda (Rp): ", 0.0, MAKS_RP);
+		rate_tabungan       = inputAngka<double>("Masukkan persentase penghasilan yang Anda tabung (%): ", 0.0, 100.0);
 		
 		tabungan_tahunan = rate_tabungan * 0.01 * penghasilan_tahunan;
 	}
@@ -34,12 +101,9 @@ struct Asumsi{
 	double return_investasi, inflasi, kenaikan_gaji;
 	
 	void edit(){
-		cout << "Masukkan perkiraan return investasi per tahun (%): ";
-		cin >> return_investasi;
-		cout << "Masukkan perkiraan tingkat inflasi per tahun (%): ";
-		cin >> inflasi;
-		cout << "Masukkan perkiraan kenaikan gaji per tahun (%): ";
-		cin >> kenaikan_gaji;
+		return_investasi = inputAngka<double>("Masukkan perkiraan return investasi per tahun (%): ", 0.0, 100.0);
+		inflasi          = inputAngka<double>("Masukkan perkiraan tingkat inflasi per tahun (%): ", 0.0, 100.0);
+		kenaikan_gaji    = inputAngka<double>("Masukkan perkiraan kenaikan gaji per tahun (%): ", 0.0, 100.0);
 	}
 };
 
@@ -50,10 +114,13 @@ struct Pribadi{
 	Asumsi asumsi;
 	
 	void setup(){
+		bagian("Bagian Umur");
 		umur.edit();
+		bagian("Bagian Tabungan dan Pengluaran");
 		tabungan.edit();
-		cout << "Masukkan pengeluaran tahunan Anda saat ini (Rp): ";
-		cin >> pengeluaran_tahunan;
+		bagian("Bagian Pengeluaran");
+		pengeluaran_tahunan = inputAngka<double>("Masukkan pengeluaran tahunan Anda saat ini (Rp): ", 0.0, MAKS_RP);
+		bagian("Bagian Asumsi");
 		asumsi.edit();
 	}
 	
@@ -73,24 +140,23 @@ struct Anak{
 	
 	void edit(){
 		cout << "Masukkan nama anak: ";
-		cin.ignore();
-		getline(cin, nama);
-		cout << "Masukkan usia Anda saat anak ini lahir (tahun): ";
-		cin >> umur_ortu_lahir;
-		cout << "Masukkan usia anak saat masuk kuliah (tahun): ";
-		cin >> umur_kuliah;
-		cout << "Masukkan biaya pendidikan saat ini (Rp): ";
-		cin >> biaya_pendidikan;
+		getline(cin, nama);   // buffer sudah bersih karena inputAngka membuang sisa baris
+		umur_ortu_lahir  = inputAngka<int>("Masukkan usia Anda saat anak ini lahir (tahun): ", 0, 1000);
+		umur_kuliah      = inputAngka<int>("Masukkan usia anak saat masuk kuliah (tahun): ", 0, 1000);
+		biaya_pendidikan = inputAngka<double>("Masukkan biaya pendidikan saat ini (Rp): ", 0.0, MAKS_RP);
 	}
 	
 	void print(){
 		cout << "Nama :" << nama << '\n';
-		cout << "Total biaya pendidikan: " << total_biaya << '\n';
+		cout << "Total biaya pendidikan: ";
+		outputUang(total_biaya);
+		cout << '\n';
 	}
 };
 
 struct Summary{
-	double tabungan = 0, kebutuhan = 0, total_biaya_anak = 0, total_kebutuhan = 0;
+	double tabungan = 0, kebutuhan = 0, total_biaya_anak = 0, total_kebutuhan = 0, saldo_akhir = 0;
+	int umur_habis = -1;
 };
 
 // Deklarasi variabel
@@ -113,6 +179,10 @@ double binarySearchPengeluaran();
 int binarySearchUmur();
 
 int main(){
+	cout << fixed << setprecision(0);
+	
+	judulAplikasi("Tabungan Masa Tua"); 
+	
 	setup();
 	
 	bool UserKeluar = false, PilihanValid = false;
@@ -122,14 +192,13 @@ int main(){
 		PilihanValid = false;
 		
 		while(!PilihanValid){
+			bagian("Menu Utama");
 			cout << "Command List" << '\n';
 			cout << "1. Edit rencana pribadi" << '\n';
 			cout << "2. Edit rencana anak" << '\n';
 			cout << "0. Exit" << '\n';
 			
-			short pilihan;
-			cout << "Masukkan Pilihan: ";
-			cin >> pilihan;
+			int pilihan = inputAngka<int>("Masukkan Pilihan: ", 0, 2);
 			
 			switch(pilihan){
 				case 1:{
@@ -158,10 +227,11 @@ int main(){
 }
 
 void setup(){
+	bagian("Data Pribadi"); 
 	pribadi.setup();
 	
-	int jumlah_anak;
-	cin >> jumlah_anak;
+	bagian("Data Anak"); 
+	int jumlah_anak = inputAngka<int>("Masukkan jumlah anak: ", 0, 50);
 	
 	for(int i = 0; i < jumlah_anak; i++){
 		tambahAnak();
@@ -176,18 +246,18 @@ void rencanaAnak(){
 		PilihanValid = false;
 		
 		while(!PilihanValid){
+			bagian("Menu Rencana Anak"); 
 			cout << "Command List" << '\n';
 			cout << "1. Edit data anak" << '\n';
 			cout << "2. Tambah anak" << '\n';
 			cout << "3. Hapus anak" << '\n';
 			cout << "0. Exit" << '\n';
 			
-			short pilihan;
-			cout << "Masukkan Pilihan: ";
-			cin >> pilihan;
+			int pilihan = inputAngka<int>("Masukkan Pilihan: ", 0, 3);
 			
 			switch(pilihan){
 				case 1:{
+					bagian("Edit Data Anak");
 					if(daftar_anak.empty()){
 						cout << "Tidak ada anak untuk diedit" << '\n';
 						break;
@@ -213,11 +283,13 @@ void rencanaAnak(){
 					break;
 				}
 				case 2: {
+					bagian("Tambah Data Anak");
 					tambahAnak();
 					PilihanValid = true;
 					break;
 				}
 				case 3:{
+					bagian("Hapus Data Anak");
 					if(daftar_anak.empty()){
 						cout << "Tidak ada anak untuk dihapus" << '\n';   // sebelumnya tertulis "diedit"
 						break;
@@ -267,54 +339,64 @@ void tambahAnak(){
 }
 
 void rencanaPribadi(){
-		bool UserKeluar = false, PilihanValid = false;
-		while(!UserKeluar){
-			summaryPribadi();
+	bool UserKeluar = false, PilihanValid = false;
+	while(!UserKeluar){
+		summaryPribadi();
+		
+		PilihanValid = false;
+		
+		while(!PilihanValid){
+			bagian("Menu Rencana Pribadi"); 
+			cout << "Command List" << '\n';
+			cout << "1. Edit umur" << '\n';
+			cout << "2. Edit tabungan" << '\n';
+			cout << "3. Edit pengeluaran" << '\n';
+			cout << "4. Edit asumsi" << '\n';
+			cout << "0. Exit" << '\n';
 			
-			PilihanValid = false;
+			int pilihan = inputAngka<int>("Masukkan Pilihan: ", 0, 4);
 			
-			while(!PilihanValid){
-				cout << "Command List" << '\n';
-				cout << "1. Edit umur" << '\n';
-				cout << "2. Edit tabungan" << '\n';
-				cout << "3. Edit pengeluaran" << '\n';
-				cout << "4. Edit asumsi" << '\n';
-				cout << "0. Exit" << '\n';
-				
-				short pilihan;
-				cout << "Masukkan Pilihan: ";
-				cin >> pilihan;
-				
-				switch(pilihan){
-					case 1:
-						pribadi.umur.edit();
-						PilihanValid = true;
-						break;
-					case 2:
-						pribadi.tabungan.edit();
-						PilihanValid = true;
-						break;
-					case 3:
-						cin >> pribadi.pengeluaran_tahunan;
-						PilihanValid = true;
-						break;
-					case 4:
-						pribadi.asumsi.edit();
-						PilihanValid = true;
-						break;
-					case 0:
-						PilihanValid = true;
-						UserKeluar = true;
-						break;
-					default:
-						cout << "Pilihan Tidak Valid" << '\n';
-						break;
-				}
+			switch(pilihan){
+				case 1:
+					bagian("Edit Umur");
+					pribadi.umur.edit();
+					PilihanValid = true;
+					break;
+				case 2:
+					bagian("Edit Tabungan dan Penghasilan");
+					pribadi.tabungan.edit();
+					PilihanValid = true;
+					break;
+				case 3:
+					bagian("Edit Pengeluaran");
+					cin >> pribadi.pengeluaran_tahunan;
+					PilihanValid = true;
+					break;
+				case 4:
+					bagian("Edit Asumsi");
+					pribadi.asumsi.edit();
+					PilihanValid = true;
+					break;
+				case 0:
+					PilihanValid = true;
+					UserKeluar = true;
+					break;
+				default:
+					cout << "Pilihan Tidak Valid" << '\n';
+					break;
 			}
 		}
 	}
+}
 	
 void summaryAnak(){
+	bagian("Ringkasan Rencana Anak"); 
+	
+	if(daftar_anak.size() <= 0){
+		cout << "Anda belum berencana punya anak" << '\n';
+		return;
+	}
+	
 	summary.total_biaya_anak = 0;
 	int idx = 1;
 	for(auto anak: daftar_anak){
@@ -323,28 +405,53 @@ void summaryAnak(){
 		summary.total_biaya_anak += anak.total_biaya;
 		idx += 1;
 	}
+	
+	cout << "Total biaya yang diperlukan untuk mensekolahkan semua anak: ";
+	outputUang(summary.total_biaya_anak);
+	cout << '\n';
 }
 
 void summaryPribadi(){
+	bagian("Ringkasan Rencana Pribadi"); 
+	
 	summary.tabungan = 0;
 	summary.kebutuhan = 0;
 	
-	double idk = (1 + pribadi.asumsi.inflasi * 0.01), idk2 = (1 + pribadi.asumsi.return_investasi * 0.01);
-	summary.tabungan = pribadi.tabungan.tabungan_sekarang;
+	double idk  = 1 + pribadi.asumsi.inflasi * 0.01;
+	double idk2 = 1 + pribadi.asumsi.return_investasi * 0.01;
+	int sebelum_pensiun = pribadi.umur.umur_pensiun - pribadi.umur.umur_sekarang;
+	int sebelum_mati    = pribadi.umur.umur_mati - pribadi.umur.umur_pensiun;
+
+	double saldo = pribadi.tabungan.tabungan_sekarang;
 	double kebutuhan_pensiun = pribadi.pengeluaran_tahunan;
-	for(int i = 0, sebelum_pensiun = pribadi.umur.umur_pensiun - pribadi.umur.umur_sekarang; i < sebelum_pensiun; i++){
-		summary.tabungan *= idk2;
+
+	for(int i = 0; i < sebelum_pensiun; i++){
+		saldo = saldo * idk2 + pribadi.tabungan.tabungan_tahunan;
 		kebutuhan_pensiun *= idk;
-		summary.tabungan += pribadi.tabungan.tabungan_tahunan;
 	}
-	
-	for(int i = 0, sebelum_mati = pribadi.umur.umur_mati - pribadi.umur.umur_pensiun; i < sebelum_mati; i++){
+	summary.tabungan = saldo;
+
+	summary.kebutuhan = 0;
+	for(int i = 0; i < sebelum_mati; i++){
 		summary.kebutuhan += kebutuhan_pensiun;
+		
+		if(saldo > 0) saldo *= idk2;
+		saldo -= kebutuhan_pensiun;
+	
+		if(saldo < 0 && summary.umur_habis == -1){
+			summary.umur_habis = pribadi.umur.umur_pensiun + i;   // tahun ini sudah tidak tertutup penuh
+		}
+		
 		kebutuhan_pensiun *= idk;
 	}
+	summary.saldo_akhir = saldo;
 	
-	cout << "Tabungan tekumpul memasuki masa pensiun: " << summary.tabungan << '\n';
-	cout << "Total biaya yang diperlukan saat pensiun: " << summary.kebutuhan << '\n';
+	cout << "Tabungan tekumpul memasuki masa pensiun: ";
+	outputUang(summary.tabungan);
+	cout << '\n';
+	cout << "Total biaya yang diperlukan saat pensiun: ";
+	outputUang(summary.kebutuhan);
+	cout << '\n';
 }
 
 void summaryTotal(){
@@ -357,12 +464,19 @@ void summaryTotal(){
 }
 
 void rekomendasi(){
-	double selisih = summary.tabungan - summary.total_kebutuhan;
+	bagian("Ringkasan Semua dan Rekomendasi"); 
+	
+	double selisih = summary.saldo_akhir;
 	if(selisih >= 0){
-		cout << "Kelebihan: " << selisih << '\n';
+		cout << "Dana cukup sampai usia " << pribadi.umur.umur_mati << '\n';
+		cout << "Sisa dana: ";
+		outputUang(selisih);
+		cout << '\n';
 		cout << "Tabungan sudah cukup" << '\n';
 	}else{
-		cout << "Kekurangan: " << -selisih << '\n';
+		cout << "Dana habis pada usia " << summary.umur_habis << '\n';
+		cout << "Pengeluaran yang tidak tertutup hingga usia " << pribadi.umur.umur_mati << ": ";
+		cout << '\n';
 		cout << "Rekomendasi: " << '\n';
 	
 		bool adaSolusi = false;
@@ -385,7 +499,9 @@ void rekomendasi(){
 	
 		double peng = binarySearchPengeluaran();
 		if(peng >= 0){
-			cout << "\t- Mengurangi pengeluaran tahunan sebesar Rp." << peng << '\n';
+			cout << "\t- Mengurangi pengeluaran tahunan sebesar Rp.";
+			outputUang(peng);
+			cout << '\n';
 			adaSolusi = true;
 		}else{
 			cout << "\t- Mengurangi pengeluaran saja tidak cukup" << '\n';
